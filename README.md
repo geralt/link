@@ -9,7 +9,7 @@
 - **Tagging**: Tags are normalized to lowercase, deduplicated per link, shown with link counts (scoped to the signed-in user), and automatically cleaned up when no longer referenced.
 - **Live search & instant filtering**: Search across title, URL, and description, combine search with tag filters, and navigate filters without full page reloads (`History API` + active filter chips).
 - **Infinite scroll**: Loads bookmarks in batches as you scroll.
-- **Security**: Prepared PDO statements, `password_hash` authentication, session regeneration, CSRF protection on state-changing requests, and restricted access to `data/` and `backend/`.
+- **Security**: Prepared PDO statements, `password_hash` authentication, optional 30-day persistent login ("Keep me signed in") with hashed rotating tokens (`HttpOnly`, `SameSite=Lax`), session regeneration, CSRF protection on state-changing requests, and restricted access to `data/` and `backend/`.
 
 ## Setup
 

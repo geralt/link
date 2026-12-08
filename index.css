@@ -186,8 +186,13 @@ h1 span {
   cursor: pointer;
 }
 
-.edit_visibility_toggle {
+.edit_visibility_toggle,
+.login_remember_toggle {
   color: var(--ink);
+}
+
+.login_remember_toggle {
+  margin-top: 2px;
 }
 
 #new_link_form .form_footer_row button {

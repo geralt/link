@@ -1,4 +1,4 @@
-var CACHE_NAME = 'link-shell-v8';
+var CACHE_NAME = 'link-shell-v9';
 var APP_SHELL = [
 	'./index.html',
 	'./index.css',

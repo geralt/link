@@ -2,7 +2,7 @@
 require_once 'backend/mysql.php';
 class mysql_link extends mysql{
 
-	private const SCHEMA_VERSION = 3;
+	private const SCHEMA_VERSION = 4;
 
 	public function __construct(){
 		parent::__construct();
@@ -15,6 +15,7 @@ class mysql_link extends mysql{
 			return;
 		}
 		$this->create_users_table($users_table);
+		$this->create_remember_tokens_table($users_table);
 		$this->create_link_table();
 		$this->ensure_link_title_column();
 		$this->ensure_link_public_column();

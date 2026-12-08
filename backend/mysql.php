@@ -3,6 +3,7 @@ class mysql{
 
 	var $conn;
 	var $user_table = '';
+	var $remember_table = '';
 	var $mysql_link_table = '';
 	var $mysql_tag_table = '';
 	var $mysql_link_tag_table = '';
@@ -15,6 +16,7 @@ class mysql{
 		include(__DIR__ . '/mysql_login.ini.php');
 		$sqlite_database_file = getenv('LINK_SQLITE_PATH') ?: $sqlite_database_file;
 		$this->user_table = $mysql_user_table;
+		$this->remember_table = $mysql_user_table . '_remember_tokens';
 		$this->mysql_link_table = $mysql_link_table;
 		$this->mysql_tag_table = $mysql_tag_table;
 		$this->mysql_link_tag_table = $mysql_link_tag_table;
@@ -107,6 +109,52 @@ class mysql{
 			created TEXT,
 			permission INTEGER NOT NULL
 		)");
+	}
+
+	function create_remember_tokens_table($user_table){
+		$this->db_query("CREATE TABLE IF NOT EXISTS $this->remember_table (
+			token_id INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id INTEGER NOT NULL,
+			selector TEXT NOT NULL UNIQUE,
+			validator_hash TEXT NOT NULL,
+			expires_at INTEGER NOT NULL,
+			created_at TEXT NOT NULL,
+			FOREIGN KEY (user_id) REFERENCES $user_table(user_id) ON DELETE CASCADE
+		)");
+		$this->db_query("CREATE INDEX IF NOT EXISTS idx_remember_user_expires ON $this->remember_table (user_id, expires_at)");
+	}
+
+	public function store_remember_token($user_id, $selector, $validator_hash, $expires_at){
+		$now = time();
+		$this->db_query("DELETE FROM $this->remember_table WHERE expires_at < ?", array($now));
+		$this->db_query(
+			"INSERT INTO $this->remember_table (user_id, selector, validator_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)",
+			array((int)$user_id, $selector, $validator_hash, (int)$expires_at, date("Y-m-d H:i:s"))
+		);
+	}
+
+	public function get_remember_token($selector){
+		$stmt = $this->db_query(
+			"SELECT r.token_id, r.user_id, r.validator_hash, r.expires_at, u.user
+			FROM $this->remember_table r
+			INNER JOIN $this->user_table u ON u.user_id = r.user_id
+			WHERE r.selector = ? AND r.expires_at >= ?
+			LIMIT 1",
+			array($selector, time())
+		);
+		$row = $stmt->fetch();
+		return $row ?: null;
+	}
+
+	public function rotate_remember_token($token_id, $new_validator_hash, $new_expires_at){
+		$this->db_query(
+			"UPDATE $this->remember_table SET validator_hash = ?, expires_at = ? WHERE token_id = ?",
+			array($new_validator_hash, (int)$new_expires_at, (int)$token_id)
+		);
+	}
+
+	public function delete_remember_token($selector){
+		$this->db_query("DELETE FROM $this->remember_table WHERE selector = ?", array($selector));
 	}
 }
 ?>

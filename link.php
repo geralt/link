@@ -233,6 +233,10 @@ function process_delete_link($payload)
 	return $mysql->delete_link($link_id, $_SESSION['user_id']) ? 'ok' : 'Unable to delete this link.';
 }
 
+if ((!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) && !empty($_COOKIE[LINK_REMEMBER_COOKIE]) && (($_POST['q'] ?? '') !== 'logout')) {
+	try_auto_login(new mysql_link());
+}
+
 if (isset($_GET['q'])) {
 	if ($_GET['q'] === 'login') {
 		echo isset($_SESSION['logged_in']) && $_SESSION['logged_in'] === true ? logout_button() : attemp_login(array());
@@ -254,7 +258,7 @@ if (isset($_POST['q'])) {
 		exit;
 	}
 	if ($_POST['q'] === 'logout') {
-		new logout();
+		new logout(new mysql_link());
 		echo attemp_login($_POST);
 	}
 	if ($_POST['q'] === 'login') {

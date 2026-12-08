@@ -117,7 +117,12 @@ function process_login(formName, event) {
 	var data = {q: 'login'};
 
 	Array.prototype.forEach.call(form.elements, function(element) {
-		if (element.name) {
+		if (!element.name) {
+			return;
+		}
+		if (element.type === 'checkbox') {
+			data[element.name] = element.checked ? element.value : '0';
+		} else {
 			data[element.name] = element.value;
 		}
 	});
