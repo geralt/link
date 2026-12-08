@@ -35,6 +35,8 @@ class mysql{
 				PDO::ATTR_EMULATE_PREPARES => false
 			));
 			$this->conn->exec('PRAGMA foreign_keys = ON');
+			$this->conn->exec('PRAGMA busy_timeout = 5000');
+			$this->conn->exec('PRAGMA journal_mode = WAL');
 		} catch (PDOException $error) {
 			error_log('Database initialization failed: ' . $error->getMessage());
 			http_response_code(500);
@@ -68,10 +70,16 @@ class mysql{
 		if(!$this->table_exists($table)) {
 			$this->init_tables($table);
 		}
+		$existing = $this->db_query("SELECT 1 FROM $table WHERE user = ? LIMIT 1", array($user))->fetchColumn();
+		if ($existing !== false) {
+			$this->errMsg = 'That username is already taken.';
+			return false;
+		}
 		$passwordhashed = password_hash($password, PASSWORD_DEFAULT);
 		$created = date("Y-m-d H:i:s");
 		$query = "INSERT INTO $table (user, password, created, permission) VALUES (?, ?, ?, ?)";
 		$this->db_query($query, array($user, $passwordhashed, $created, $permission));
+		return true;
 	}
 	public function get_user_password($table,$user){
 		$stmt = $this->db_query("SELECT user_id, user, password FROM $table WHERE user = ? LIMIT 1", array($user));

@@ -1,18 +1,23 @@
 <?php
-if (session_status() !== PHP_SESSION_ACTIVE) {
-	ini_set('session.use_strict_mode', '1');
-	ini_set('session.use_only_cookies', '1');
-	$cookie_params = session_get_cookie_params();
-	session_set_cookie_params(array(
-		'lifetime' => $cookie_params['lifetime'],
-		'path' => $cookie_params['path'],
-		'domain' => $cookie_params['domain'],
-		'secure' => !empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off',
-		'httponly' => true,
-		'samesite' => 'Lax'
-	));
-	session_start();
+function start_secure_session()
+{
+	if (session_status() !== PHP_SESSION_ACTIVE) {
+		ini_set('session.use_strict_mode', '1');
+		ini_set('session.use_only_cookies', '1');
+		$cookie_params = session_get_cookie_params();
+		session_set_cookie_params(array(
+			'lifetime' => $cookie_params['lifetime'],
+			'path' => $cookie_params['path'],
+			'domain' => $cookie_params['domain'],
+			'secure' => !empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off',
+			'httponly' => true,
+			'samesite' => 'Lax'
+		));
+		session_start();
+	}
 }
+
+start_secure_session();
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -113,21 +118,21 @@ class login{
 
 			$page.='<div class="login_form">
  			register new user:
- 			<form action="" method="post" name="login_form_new_user" id="login_form_new_user">
+ 			<form action="" method="post" name="login_form_new_user" id="login_form_new_user" onsubmit="process_login(\'login_form_new_user\', event); return false;">
 			<input type="hidden" name="csrf_token" value="'.htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8').'">
- 			<input name="setuser" type="text" id="setuser" value="" placeholder="user name" class="login_input">
- 			<input name="setpw1" type="password" id="setpw1" value="" placeholder="password" class="login_input">
- 			<input name="setpw2" type="password" id="setpw2" value="" placeholder="confirm password" class="login_input">
- 			<input type="button" name="Submit" value="Submit" onclick="process_login(\'login_form_new_user\')">
+ 			<input name="setuser" type="text" id="setuser" value="" placeholder="user name" class="login_input" required>
+ 			<input name="setpw1" type="password" id="setpw1" value="" placeholder="password" class="login_input" required>
+ 			<input name="setpw2" type="password" id="setpw2" value="" placeholder="confirm password" class="login_input" required>
+ 			<button type="submit">Submit</button>
  			</form>
  			</div>';
 		}else{
 			$page.='<div class="login_form">
- 			<form action="" method="post" name="login_form" id="login_form">
+ 			<form action="" method="post" name="login_form" id="login_form" onsubmit="process_login(\'login_form\', event); return false;">
 			<input type="hidden" name="csrf_token" value="'.htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8').'">
- 			<input name="txtUserid" type="text" id="txtUserid" value="" placeholder="user name" class="login_input">
- 			<input name="txtUserpw" type="password" id="txtUserpw" value="" placeholder="password" class="login_input">
- 			<input type="button" name="Submit" value="Submit" onclick="process_login(\'login_form\')">
+ 			<input name="txtUserid" type="text" id="txtUserid" value="" placeholder="user name" class="login_input" required>
+ 			<input name="txtUserpw" type="password" id="txtUserpw" value="" placeholder="password" class="login_input" required>
+ 			<button type="submit">Submit</button>
  			</form>
  			</div>';
 
@@ -136,12 +141,12 @@ class login{
 
 	 				$page.='<div class="login_form">
 	 			register new user:
-	 			<form action="" method="post" name="login_form_new_user" id="login_form_new_user">
+	 			<form action="" method="post" name="login_form_new_user" id="login_form_new_user" onsubmit="process_login(\'login_form_new_user\', event); return false;">
 			<input type="hidden" name="csrf_token" value="'.htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8').'">
-	 			<input name="setuser" type="text" id="setuser" value="" placeholder="user name" class="login_input">
-	 			<input name="setpw1" type="password" id="setpw1" value="" placeholder="password" class="login_input">
-	 			<input name="setpw2" type="password" id="setpw2" value="" placeholder="confirm password" class="login_input">
-	 			<input type="button" name="Submit" value="Submit" onclick="process_login(\'login_form_new_user\')">
+	 			<input name="setuser" type="text" id="setuser" value="" placeholder="user name" class="login_input" required>
+	 			<input name="setpw1" type="password" id="setpw1" value="" placeholder="password" class="login_input" required>
+	 			<input name="setpw2" type="password" id="setpw2" value="" placeholder="confirm password" class="login_input" required>
+	 			<button type="submit">Submit</button>
 	 			</form>
 	 			</div>';
  			}
@@ -158,6 +163,9 @@ class logout{
 			setcookie(session_name(), '', time() - 42000, $cookie_params['path'], $cookie_params['domain'], $cookie_params['secure'], $cookie_params['httponly']);
 		}
 		session_destroy();
+		start_secure_session();
+		session_regenerate_id(true);
+		$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 	}
 }
 

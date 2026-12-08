@@ -1,4 +1,4 @@
-var CACHE_NAME = 'link-shell-v4';
+var CACHE_NAME = 'link-shell-v8';
 var APP_SHELL = [
 	'./index.html',
 	'./index.css',
@@ -58,19 +58,16 @@ self.addEventListener('fetch', function(event) {
 	}
 
 	event.respondWith(
-		caches.match(request).then(function(cachedResponse) {
-			if (cachedResponse) {
-				return cachedResponse;
+		fetch(request).then(function(response) {
+			if (response.ok) {
+				var responseCopy = response.clone();
+				caches.open(CACHE_NAME).then(function(cache) {
+					cache.put(request, responseCopy);
+				});
 			}
-			return fetch(request).then(function(response) {
-				if (response.ok) {
-					var responseCopy = response.clone();
-					caches.open(CACHE_NAME).then(function(cache) {
-						cache.put(request, responseCopy);
-					});
-				}
-				return response;
-			});
+			return response;
+		}).catch(function() {
+			return caches.match(request);
 		})
 	);
 });

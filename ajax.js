@@ -4,14 +4,21 @@ rad.ajax = function() {
 	return this;
 };
 
-rad.ajax.prototype.get = function(script, data, callback) {
+rad.ajax.prototype.get = function(script, data, callback, onError) {
 	var xhr = new XMLHttpRequest();
 	xhr.onreadystatechange = function() {
 		if (xhr.readyState === XMLHttpRequest.DONE) {
-			if (xhr.status === 200 && callback) {
-				callback(xhr.responseText);
-			} else if (xhr.status === 0) {
-				window.dispatchEvent(new Event('link:network-error'));
+			if (xhr.status === 200) {
+				if (callback) {
+					callback(xhr.responseText);
+				}
+			} else {
+				if (xhr.status === 0) {
+					window.dispatchEvent(new Event('link:network-error'));
+				}
+				if (onError) {
+					onError(xhr.status, xhr.responseText);
+				}
 			}
 		}
 	};
@@ -20,7 +27,7 @@ rad.ajax.prototype.get = function(script, data, callback) {
 	return xhr;
 };
 
-rad.ajax.prototype.post = function(script, data, callback) {
+rad.ajax.prototype.post = function(script, data, callback, onError) {
 	var params = typeof data === 'string'
 		? data
 		: Object.keys(data).map(function(key) {
@@ -29,8 +36,19 @@ rad.ajax.prototype.post = function(script, data, callback) {
 	var xhr = new XMLHttpRequest();
 
 	xhr.onreadystatechange = function() {
-		if (xhr.readyState === XMLHttpRequest.DONE && xhr.status === 200 && callback) {
-			callback(xhr.responseText);
+		if (xhr.readyState === XMLHttpRequest.DONE) {
+			if (xhr.status === 200) {
+				if (callback) {
+					callback(xhr.responseText);
+				}
+			} else {
+				if (xhr.status === 0) {
+					window.dispatchEvent(new Event('link:network-error'));
+				}
+				if (onError) {
+					onError(xhr.status, xhr.responseText);
+				}
+			}
 		}
 	};
 	xhr.open('POST', script, true);
